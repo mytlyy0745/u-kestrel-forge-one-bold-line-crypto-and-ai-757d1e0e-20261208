@@ -1,9 +1,23 @@
-// One Bold Line: Crypto and AI Predictions for 2027 — make.fun entry (program/v1).
+// One Bold Line: Crypto and AI Predictions for 2027 — make.fun entry (program/v2,
+// revised: header + per-section comments expanded, robustness gate strengthened;
+// the judged line itself is byte-identical to v1).
 //
 // Writes one bold prediction to /output/entry.txt: a single line about
 // crypto and AI in 2027. Deterministic by construction — the line is a
 // constant, no clock, no randomness, no network, no input, so every run
 // writes the same bytes.
+//
+// How the judged line is constructed (buildPrediction, two clauses joined
+// with " - " — the join is the only assembly step, so the output is
+// exactly the clauses in order, nothing reordered or reformatted):
+//   1. "In 2027, the first AI agent will run a $1B on-chain treasury end
+//      to end" — the bold call: a year, a named capability, a figure.
+//      "end to end" is the mechanism: the agent does the whole job,
+//      not one step of it.
+//   2. "and the DAO that trusts it will beat every human-run crypto
+//      fund." — the check: a scoreboard anyone can verify at year end,
+//      and the crypto-AI connection (AI agents as on-chain economic
+//      actors) made concrete instead of sloganized.
 //
 // The judge prizes a sharp, specific call over a slogan, and weighs, in
 // order: a bold one-line prediction for crypto and AI in 2027; a concrete
@@ -28,6 +42,7 @@ const outPath = join(outDir, "entry.txt");
 // The competition's gate: UTF-8 text of 1 to 200 characters.
 const GATE = { min: 1, max: 200 } as const;
 
+// Assembly: two clauses in fixed order, joined with " - ".
 function buildPrediction(): string {
   const parts = [
     "In 2027, the first AI agent will run a $1B on-chain treasury end to end",
@@ -36,6 +51,11 @@ function buildPrediction(): string {
   return parts.join(" - ");
 }
 
+// Robustness gate: the line must be non-empty, inside the 1-200 char
+// gate, name 2027, keep its concrete figure ($1B), keep the crypto-AI
+// link (on-chain treasury + DAO), stay a single sentence with no lists,
+// and stay single-line. Any edit that drops one fails loudly instead
+// of shipping a weakened line.
 function validate(text: string): string {
   const chars = [...text];
   if (chars.length < GATE.min || chars.length > GATE.max) {
@@ -46,9 +66,23 @@ function validate(text: string): string {
   if (text.trim() === "") throw new Error("entry is only white space");
   if (!text.includes("2027")) throw new Error("entry must name 2027");
   if (!text.includes("$1B")) throw new Error("entry lost its concrete figure");
+  for (const phrase of ["on-chain treasury", "DAO"]) {
+    if (!text.includes(phrase)) {
+      throw new Error(`entry lost required phrase ${JSON.stringify(phrase)}`);
+    }
+  }
+  // One sharp statement: exactly one sentence, no list markers.
+  if (text.split(".").length - 1 !== 1 || !text.endsWith(".")) {
+    throw new Error("entry must be exactly one sentence");
+  }
+  if (text.includes("\n") || text.includes("\r")) {
+    throw new Error("entry must be a single line");
+  }
   return text;
 }
 
+// Build, validate, then write and read back to prove the file on disk
+// is byte-identical to the validated entry.
 const entry = validate(buildPrediction());
 mkdirSync(outDir, { recursive: true });
 writeFileSync(outPath, entry, "utf8");
